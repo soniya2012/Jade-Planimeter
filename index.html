@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jade Planimeter — Imperial Garden Puzzle</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%2327876a' stroke='%23cfa248' stroke-width='5'/%3E%3Ccircle cx='32' cy='32' r='10' fill='%230b1411' stroke='%23f3d88c' stroke-width='3'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles/main.css" />
+  <link rel="stylesheet" href="styles/ui.css" />
+</head>
+<body>
+  <main class="app-shell">
+    <!-- Primary HTML5 Canvas stage -->
+    <canvas id="game-canvas" aria-label="Jade Planimeter Game Canvas"></canvas>
+
+    <!-- Ambient architectural border frame -->
+    <div class="terrace-frame" aria-hidden="true"></div>
+
+    <!-- 1. Main Menu Screen (preserved imperial layout) -->
+    <section
+      id="menu-screen"
+      class="screen-overlay is-active"
+      aria-labelledby="game-title"
+    >
+      <div class="imperial-card menu-card">
+        <div class="corner-ornament top-left" aria-hidden="true"></div>
+        <div class="corner-ornament top-right" aria-hidden="true"></div>
+        <div class="corner-ornament bottom-left" aria-hidden="true"></div>
+        <div class="corner-ornament bottom-right" aria-hidden="true"></div>
+
+        <!-- Jade Seal & Planimeter Emblem -->
+        <div class="emblem-wrap" aria-hidden="true">
+          <svg
+            class="jade-emblem"
+            viewBox="0 0 120 120"
+            width="88"
+            height="88"
+            role="img"
+          >
+            <defs>
+              <radialGradient id="jadeGlow" cx="40%" cy="35%" r="65%">
+                <stop offset="0%" stop-color="#7be0be" />
+                <stop offset="55%" stop-color="#27876a" />
+                <stop offset="100%" stop-color="#124738" />
+              </radialGradient>
+              <linearGradient id="goldTrim" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#f5dc93" />
+                <stop offset="50%" stop-color="#cfa248" />
+                <stop offset="100%" stop-color="#8b6620" />
+              </linearGradient>
+            </defs>
+            <circle cx="60" cy="60" r="52" fill="none" stroke="url(#goldTrim)" stroke-width="2.5" />
+            <circle cx="60" cy="60" r="46" fill="none" stroke="rgba(245, 220, 147, 0.35)" stroke-width="1" stroke-dasharray="4 4" />
+            <circle cx="60" cy="60" r="36" fill="url(#jadeGlow)" stroke="url(#goldTrim)" stroke-width="2" />
+            <circle cx="60" cy="60" r="11" fill="#0f1b17" stroke="url(#goldTrim)" stroke-width="2" />
+            <line x1="34" y1="78" x2="60" y2="38" stroke="url(#goldTrim)" stroke-width="3" stroke-linecap="round" />
+            <line x1="60" y1="38" x2="88" y2="70" stroke="url(#goldTrim)" stroke-width="3" stroke-linecap="round" />
+            <circle cx="34" cy="78" r="4.5" fill="#f5dc93" stroke="#10362b" stroke-width="1.5" />
+            <circle cx="60" cy="38" r="4" fill="#7be0be" stroke="#f5dc93" stroke-width="1.5" />
+            <circle cx="88" cy="70" r="5" fill="#f5dc93" stroke="#10362b" stroke-width="1.5" />
+          </svg>
+        </div>
+
+        <p class="imperial-kicker">Imperial Terrace Surveying</p>
+        <h1 id="game-title" class="game-title">JADE PLANIMETER</h1>
+        <p class="game-subtitle">
+          Trace sacred garden boundaries, balance the two-node jade instrument,
+          and enclose the exact imperial territory across 5 chambers.
+        </p>
+
+        <nav class="menu-actions" aria-label="Main Menu">
+          <button id="btn-start" class="btn btn-primary" type="button">
+            Start Game
+          </button>
+          <button id="btn-levels" class="btn btn-secondary" type="button">
+            Select Level
+          </button>
+          <button id="btn-instructions" class="btn btn-secondary" type="button">
+            Instructions
+          </button>
+        </nav>
+
+        <div class="menu-meta-bar">
+          <span id="menu-campaign-summary" class="campaign-pill">
+            Progress: 0 / 5 Levels · 0 / 15 ★
+          </span>
+          <button id="btn-menu-mute" class="btn btn-mini btn-mini-outline" type="button">
+            Sound: On
+          </button>
+        </div>
+
+        <footer class="menu-footer">
+          <span>Controls: Arrow Keys / WASD · Mouse · Enter · R · Esc</span>
+        </footer>
+      </div>
+    </section>
+
+    <!-- 2. Level Selection Screen (5 Playable Levels) -->
+    <section
+      id="level-select-screen"
+      class="screen-overlay"
+      aria-labelledby="level-select-title"
+    >
+      <div class="imperial-card extra-wide-card">
+        <div class="corner-ornament top-left" aria-hidden="true"></div>
+        <div class="corner-ornament top-right" aria-hidden="true"></div>
+        <div class="corner-ornament bottom-left" aria-hidden="true"></div>
+        <div class="corner-ornament bottom-right" aria-hidden="true"></div>
+
+        <p class="imperial-kicker">Imperial Archives</p>
+        <h2 id="level-select-title" class="panel-title">Select Terrace Survey</h2>
+
+        <div id="campaign-summary-bar" class="campaign-summary-bar">
+          <span>Completed: <strong id="ls-completed">0 / 5</strong></span>
+          <span>Stars: <strong id="ls-stars" class="gold-text">0 / 15 ★</strong></span>
+          <span>Total Score: <strong id="ls-score" class="jade-text">0</strong></span>
+        </div>
+
+        <div id="level-cards-container" class="level-grid five-col">
+          <!-- Populated dynamically for all 5 levels -->
+        </div>
+
+        <div class="panel-actions two-col">
+          <button id="btn-levels-back" class="btn btn-ghost" type="button">
+            Back to Main Menu
+          </button>
+          <button id="btn-reset-progress" class="btn btn-danger-outline" type="button">
+            Reset Saved Progress
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Instructions Screen -->
+    <section
+      id="instructions-screen"
+      class="screen-overlay"
+      aria-labelledby="instructions-title"
+    >
+      <div class="imperial-card wide-card">
+        <div class="corner-ornament top-left" aria-hidden="true"></div>
+        <div class="corner-ornament top-right" aria-hidden="true"></div>
+        <div class="corner-ornament bottom-left" aria-hidden="true"></div>
+        <div class="corner-ornament bottom-right" aria-hidden="true"></div>
+
+        <p class="imperial-kicker">Surveyor's Scroll</p>
+        <h2 id="instructions-title" class="panel-title">How to Play</h2>
+
+        <div class="instructions-grid">
+          <div class="instruction-box">
+            <h3>1. Trace a Closed Territory</h3>
+            <p>
+              Move the jade planimeter stylus across carved grid stones to plot
+              a non-intersecting polygon. Close the loop by clicking the
+              <strong>golden start seal</strong> or pressing <strong>Enter</strong>.
+            </p>
+          </div>
+
+          <div class="instruction-box">
+            <h3>2. Score, Time &amp; Stars</h3>
+            <p>
+              Your enclosed area is measured with the <strong>Shoelace Formula</strong>.
+              Earn up to <strong>3 Stars</strong> per level by sealing cleanly on
+              your first try under the par time without taking obstacle hits.
+            </p>
+          </div>
+
+          <div class="instruction-box">
+            <h3>3. Controls</h3>
+            <ul class="key-list">
+              <li><strong>Mouse Click:</strong> Select &amp; trace stone node</li>
+              <li><strong>Arrows / WASD:</strong> Move stylus cursor</li>
+              <li><strong>Space:</strong> Place stone node</li>
+              <li><strong>Enter:</strong> Seal / close polygon loop</li>
+              <li><strong>Backspace:</strong> Undo last stone node</li>
+              <li><strong>R / Esc:</strong> Restart level / Pause menu</li>
+            </ul>
+          </div>
+
+          <div class="instruction-box">
+            <h3>4. Hazards (Levels 2–5)</h3>
+            <p>
+              Track <strong>cracking stone counterweights</strong> patrolling
+              along dashed stone lanes inside the sweeping lantern spotlight.
+              Three impacts shatter your jade linkage!
+            </p>
+          </div>
+        </div>
+
+        <div class="panel-actions two-col">
+          <button id="btn-instructions-start" class="btn btn-primary" type="button">
+            Start Level 1
+          </button>
+          <button id="btn-instructions-back" class="btn btn-ghost" type="button">
+            Back to Main Menu
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Gameplay HUD Layer -->
+    <section id="hud-layer" class="hud-layer" aria-label="Gameplay HUD">
+      <header class="hud-top">
+        <div class="hud-brand">
+          <span id="hud-level-subtitle" class="hud-kicker">Level 1 — Introduction</span>
+          <h2 id="hud-level-name" class="hud-title">Jade Lotus Terrace</h2>
+        </div>
+
+        <div class="hud-stats">
+          <div class="stat-pill">
+            <span class="stat-label">Target</span>
+            <strong id="hud-target-area" class="stat-value gold-text">12</strong>
+          </div>
+          <div id="hud-area-pill" class="stat-pill">
+            <span class="stat-label">Enclosed</span>
+            <strong id="hud-current-area" class="stat-value jade-text">0</strong>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label">Time</span>
+            <strong id="hud-timer" class="stat-value">00:00.0</strong>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label">Accuracy</span>
+            <strong id="hud-accuracy" class="stat-value jade-text">100%</strong>
+          </div>
+          <div id="hud-integrity-pill" class="stat-pill is-hidden">
+            <span class="stat-label">Integrity</span>
+            <strong id="hud-integrity" class="stat-value">3 / 3</strong>
+          </div>
+        </div>
+
+        <div class="hud-controls">
+          <button id="btn-hud-undo" class="btn btn-mini" type="button" title="Undo last stone (Backspace)">
+            Undo
+          </button>
+          <button id="btn-hud-close" class="btn btn-mini btn-mini-gold" type="button" title="Seal polygon loop (Enter)">
+            Seal Path
+          </button>
+          <button id="btn-hud-restart" class="btn btn-mini" type="button" title="Restart level (R)">
+            Restart
+          </button>
+          <button id="btn-hud-pause" class="btn btn-mini" type="button" title="Pause game (Esc)">
+            Pause
+          </button>
+          <button id="btn-hud-mute" class="btn btn-mini" type="button" title="Toggle sound">
+            Sound: On
+          </button>
+          <button id="btn-hud-menu" class="btn btn-mini btn-mini-outline" type="button">
+            Main Menu
+          </button>
+        </div>
+      </header>
+
+      <footer class="hud-bottom">
+        <p id="hud-feedback" class="hud-feedback" role="status" aria-live="polite">
+          Select a starting stone node to begin tracing.
+        </p>
+        <p class="hud-hints">
+          Click stones or Arrows/WASD + Space to trace · Enter to seal · Backspace to undo · R restart · Esc pause
+        </p>
+      </footer>
+    </section>
+
+    <!-- 5. Pause Overlay -->
+    <section
+      id="pause-screen"
+      class="screen-overlay modal-dim"
+      aria-labelledby="pause-title"
+    >
+      <div class="imperial-card compact-card">
+        <div class="corner-ornament top-left" aria-hidden="true"></div>
+        <div class="corner-ornament top-right" aria-hidden="true"></div>
+        <div class="corner-ornament bottom-left" aria-hidden="true"></div>
+        <div class="corner-ornament bottom-right" aria-hidden="true"></div>
+
+        <p class="imperial-kicker">Survey Paused</p>
+        <h2 id="pause-title" class="panel-title">Take Breath in the Garden</h2>
+        <div class="menu-actions">
+          <button id="btn-pause-resume" class="btn btn-primary" type="button">
+            Resume Survey
+          </button>
+          <button id="btn-pause-restart" class="btn btn-secondary" type="button">
+            Restart Level
+          </button>
+          <button id="btn-pause-menu" class="btn btn-ghost" type="button">
+            Back to Main Menu
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. Level Victory Overlay -->
+    <section
+      id="victory-screen"
+      class="screen-overlay modal-dim"
+      aria-labelledby="victory-title"
+    >
+      <div class="imperial-card compact-card">
+        <div class="corner-ornament top-left" aria-hidden="true"></div>
+        <div class="corner-ornament top-right" aria-hidden="true"></div>
+        <div class="corner-ornament bottom-left" aria-hidden="true"></div>
+        <div class="corner-ornament bottom-right" aria-hidden="true"></div>
+
+        <p class="imperial-kicker">Imperial Seal Granted</p>
+        <h2 id="victory-title" class="panel-title">Territory Verified!</h2>
+        <div id="victory-stars" class="victory-stars" aria-label="Star Rating">★★★</div>
+        <p id="victory-best-badge" class="best-badge is-hidden">New Personal Best!</p>
+        <p id="victory-summary" class="game-subtitle">
+          You enclosed the exact imperial boundary.
+        </p>
+
+        <div class="result-metrics">
+          <div class="metric-item">
+            <span>Score</span>
+            <strong id="victory-score" class="gold-text">0</strong>
+          </div>
+          <div class="metric-item">
+            <span>Time</span>
+            <strong id="victory-time">00:00.0</strong>
+          </div>
+          <div class="metric-item">
+            <span>Accuracy</span>
+            <strong id="victory-accuracy" class="jade-text">100%</strong>
+          </div>
+        </div>
+
+        <div class="menu-actions">
+          <button id="btn-victory-next" class="btn btn-primary" type="button">
+            Continue to Next Level
+          </button>
+          <button id="btn-victory-replay" class="btn btn-secondary" type="button">
+            Replay Level
+          </button>
+          <button id="btn-victory-menu" class="btn btn-ghost" type="button">
+            Back to Main Menu
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. Final Campaign Victory Overlay (Level 5 Complete) -->
+    <section
+      id="final-victory-screen"
+      class="screen-overlay modal-dim"
+      aria-labelledby="final-victory-title"
+    >
+      <div class="imperial-card wide-card">
+        <div class="corner-ornament top-left" aria-hidden="true"></div>
+        <div class="corner-ornament top-right" aria-hidden="true"></div>
+        <div class="corner-ornament bottom-left" aria-hidden="true"></div>
+        <div class="corner-ornament bottom-right" aria-hidden="true"></div>
+
+        <p class="imperial-kicker">Grand Imperial Honor</p>
+        <h2 id="final-victory-title" class="panel-title">Master of the Jade Planimeter!</h2>
+        <div id="final-stars" class="victory-stars">★★★</div>
+        <p id="final-victory-summary" class="game-subtitle">
+          You have conquered all imperial terrace surveys!
+        </p>
+
+        <div class="result-metrics four-col">
+          <div class="metric-item">
+            <span>Campaign Score</span>
+            <strong id="final-total-score" class="gold-text">0</strong>
+          </div>
+          <div class="metric-item">
+            <span>Total Stars</span>
+            <strong id="final-total-stars" class="gold-text">0 / 15 ★</strong>
+          </div>
+          <div class="metric-item">
+            <span>Avg Accuracy</span>
+            <strong id="final-avg-accuracy" class="jade-text">0%</strong>
+          </div>
+          <div class="metric-item">
+            <span>Level 5 Time</span>
+            <strong id="final-level-time">00:00.0</strong>
+          </div>
+        </div>
+
+        <ul id="final-level-breakdown" class="breakdown-list"></ul>
+
+        <div class="panel-actions two-col">
+          <button id="btn-final-levels" class="btn btn-secondary" type="button">
+            Select Level
+          </button>
+          <button id="btn-final-replay" class="btn btn-secondary" type="button">
+            Replay Level 5
+          </button>
+          <button id="btn-final-menu" class="btn btn-primary" type="button">
+            Back to Main Menu
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. Game Over Overlay -->
+    <section
+      id="gameover-screen"
+      class="screen-overlay modal-dim"
+      aria-labelledby="gameover-title"
+    >
+      <div class="imperial-card compact-card">
+        <div class="corner-ornament top-left" aria-hidden="true"></div>
+        <div class="corner-ornament top-right" aria-hidden="true"></div>
+        <div class="corner-ornament bottom-left" aria-hidden="true"></div>
+        <div class="corner-ornament bottom-right" aria-hidden="true"></div>
+
+        <p class="imperial-kicker danger-text">Planimeter Shattered</p>
+        <h2 id="gameover-title" class="panel-title">Survey Interrupted</h2>
+        <p id="gameover-summary" class="game-subtitle">
+          The cracking stone counterweights struck your jade linkage too many times.
+        </p>
+
+        <div class="menu-actions">
+          <button id="btn-gameover-retry" class="btn btn-primary" type="button">
+            Retry Level
+          </button>
+          <button id="btn-gameover-menu" class="btn btn-ghost" type="button">
+            Back to Main Menu
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
